@@ -6,14 +6,14 @@ import assert from 'node:assert/strict';
 import {xLength} from '../lib/xcount.mjs';
 import * as inbox from '../lib/inbox.mjs';
 import * as log from '../lib/log.mjs';
-import {wrap} from '../lib/ego.mjs';
+import {wrap, getEgoBin} from '../lib/ego.mjs';
 import {home} from '../lib/paths.mjs';
 import {rank} from '../roles/listener/run.mjs';
 import {compare} from '../roles/studio-finisher/run.mjs';
 import {draft} from '../roles/crossposter/run.mjs';
 import {queueOrSend} from '../roles/comment-replier/run.mjs';
 import {plan, ROLES} from '../lib/team.mjs';
-import {writerPrompt, parseReplies} from '../lib/watch.mjs';
+import {writerPrompt, parseReplies, ask} from '../lib/watch.mjs';
 import {views, ageDays, patterns, rows as benchRows, summary as benchSummary, report as benchReport, ready as benchReady} from '../roles/benchmarker/run.mjs';
 import {numbers, ytHeader, ytItem, upsertCsv, parseCsv, latest, ready as analystReady} from '../roles/analyst/run.mjs';
 import {count, seconds, clock, unset} from '../lib/num.mjs';
@@ -204,5 +204,19 @@ await t('browser choice: CONNECT_AI_BROWSER, then config, then ELDO when install
   delete process.env.CONNECT_AI_CAB;
   assert.deepEqual(r, {agent: 'marketer', argv: ['nodejs'], first: '// connect-ai-marketer on ELDO'});
   assert.ok(B.cabError('[cab] CAB_NOT_RUNNING: ELDO is not running').includes('cab start'));
+});
+await t('getEgoBin returns platform-safe binary name', () => {
+  const bin = getEgoBin();
+  if (process.platform === 'win32') {
+    assert.ok(bin === 'ego-browser.cmd' || bin === 'ego-browser.exe' || bin === 'ego-browser');
+  } else {
+    assert.equal(bin, 'ego-browser');
+  }
+});
+await t('ask captures stderr and fails clearly on non-zero exit', async () => {
+  await assert.rejects(
+    () => ask('node -e "process.stderr.write(\'auth failed\'); process.exit(1)"', 'hello'),
+    /writer process exited with code 1: auth failed/
+  );
 });
 console.log(`\n${n} passed`);
